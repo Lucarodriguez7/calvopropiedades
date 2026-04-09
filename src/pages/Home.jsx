@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { Link, useNavigate } from 'react-router-dom';
+import { supabase } from '../lib/supabaseClient';
+
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -8,18 +11,28 @@ gsap.registerPlugin(ScrollTrigger);
    DATOS
 ───────────────────────────────────────────── */
 const CATEGORIAS = [
-    { id: 'departamentos', label: 'Departamentos', sub: 'RESIDENCIAL', desc: 'Explorar unidades', img: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=600&q=80' },
-    { id: 'casas', label: 'Casas', sub: 'EXCLUSIVO', desc: 'Explorar casas', img: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600&q=80' },
-    { id: 'oficinas', label: 'Oficinas', sub: 'CORPORATIVO', desc: 'Ver oficinas', img: 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=600&q=80' },
-    { id: 'locales', label: 'Locales', sub: 'COMERCIAL', desc: 'Ver locales', img: 'https://images.unsplash.com/photo-1582037928769-181f2644ecb7?w=600&q=80' },
+    { id: 'departamentos', label: 'Departamentos', sub: 'RESIDENCIAL', desc: 'Explorar unidades', img: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=600&q=80', filtro: 'tipo=Departamento' },
+    { id: 'casas', label: 'Casas', sub: 'EXCLUSIVO', desc: 'Explorar casas', img: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600&q=80', filtro: 'tipo=Casa' },
+    { id: 'oficinas', label: 'Oficinas', sub: 'CORPORATIVO', desc: 'Ver oficinas', img: 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=600&q=80', filtro: 'tipo=Oficina' },
+    { id: 'locales', label: 'Locales', sub: 'COMERCIAL', desc: 'Ver locales', img: 'https://images.unsplash.com/photo-1582037928769-181f2644ecb7?w=600&q=80', filtro: 'tipo=Local' },
 ];
 
-const PROPIEDADES = [
-    { id: 1, titulo: 'Departamento 2 Amb. Centro', zona: 'Centro, Mercedes', precio: 'USD 72.000', tipo: 'Venta', dorms: 1, banos: 1, m2: 55, img: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=700&q=80' },
-    { id: 2, titulo: 'Casa con Pileta y Quincho', zona: 'Barrio Norte, Mercedes', precio: 'USD 185.000', tipo: 'Venta', dorms: 3, banos: 2, m2: 220, img: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=700&q=80' },
-    { id: 3, titulo: 'Chalet en Barrio Parque', zona: 'Barrio Parque, Mercedes', precio: 'USD 210.000', tipo: 'Venta', dorms: 4, banos: 3, m2: 310, img: 'https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?w=700&q=80' },
-    { id: 4, titulo: 'Local Comercial s/ Av. 29', zona: 'Centro, Mercedes', precio: '$650.000/mes', tipo: 'Alquiler', dorms: 0, banos: 1, m2: 80, img: 'https://images.unsplash.com/photo-1582037928769-181f2644ecb7?w=700&q=80' },
-    { id: 5, titulo: 'PH Reciclado con Patio', zona: 'San Martín, Mercedes', precio: 'USD 95.000', tipo: 'Venta', dorms: 2, banos: 1, m2: 110, img: 'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=700&q=80' },
+
+
+
+const TESTIMONIOS = [
+    { nombre: 'Claudia Fantuzzi', texto: 'Excelente atención, muy cordial, la operación se realizó en tiempo y forma. Lo recomiendo!', estrellas: 5, tiempo: 'Hace un mes' },
+    { nombre: 'Cristian José Olguín', texto: 'Excelente atención. Muy prolijo y exigente en cuanto a la verificación. Cerrando diaria: PROFESIONALISMO. Muy buena coordinación de equipo. Me asombró gratamente.', estrellas: 5, tiempo: 'Hace un mes' },
+    { nombre: 'Luisina Zunino', texto: 'Jesús es excelente! Cerramos una operación en tiempo y forma. Cumple con lo pactado! Gracias Jesús por tu buena onda y profesionalismo!', estrellas: 5, tiempo: 'Hace un mes' },
+    { nombre: 'Diego Ilarraz', texto: 'Muy recomendable! Un gusto tratar con gente así!', estrellas: 5, tiempo: 'Hace un mes' },
+    { nombre: 'Juan Quiroga', texto: 'Excelente servicio, me sacaron todas mis dudas.', estrellas: 5, tiempo: '4 semanas atrás' },
+    { nombre: 'Emiliano Biale', texto: 'Excelente atención, muy recomendable.', estrellas: 5, tiempo: 'Hace un mes' },
+    { nombre: 'Tomas Antonelli', texto: 'Excelente atención, resolvieron en tiempo y forma como habíamos pactado.', estrellas: 5, tiempo: 'Una semana atrás' },
+    { nombre: 'Sabrina Zuccolo', texto: 'Son muy profesionales y muy humanos! Super recomendables.', estrellas: 5, tiempo: 'Una semana atrás' },
+    { nombre: 'Facundo Montenegro', texto: 'Excelente. Despejaron todas mis dudas. Siempre buena predisposición. Recomiendo.', estrellas: 5, tiempo: '2 semanas atrás' },
+    { nombre: 'Coral Vergara', texto: 'Excelente atención! Todo salió en tiempo y forma. Me ayudaron a vender mi casa de forma rápida y siempre estuvieron atentos a todo. Super responsables y confiables. Gracias Jesús!', estrellas: 5, tiempo: '2 semanas atrás' },
+    { nombre: 'Augusto Martín Ricca', texto: 'Excelente la atención de los chicos. Muy profesionales y eficientes!', estrellas: 5, tiempo: '2 semanas atrás' },
+    { nombre: 'Santiago Schnaider', texto: 'Muy buena atención!!', estrellas: 5, tiempo: '4 semanas atrás' },
 ];
 
 const RATINGS = [
@@ -30,12 +43,13 @@ const RATINGS = [
 ];
 
 const SEARCH_OPTIONS = {
-    ubicacion: ['Mercedes', 'Centro', 'Barrio Norte', 'Barrio Parque', 'San Martín', 'Todos'],
-    tipo: ['Departamento', 'Casa', 'Local', 'Oficina', 'PH', 'Terreno'],
-    precio: ['Hasta USD 80.000', 'Hasta USD 150.000', 'Hasta USD 250.000', 'Hasta USD 400.000', 'Sin límite'],
+    ubicacion: ['Todos', 'Centro', 'San Martín', 'San José', 'Puesta del Sol', 'Tomás Jofré'],
+    tipo: ['Departamento', 'Casa', 'PH', 'Local', 'Oficina', 'Terreno'],
+    precio: ['Sin límite', 'Hasta USD 80.000', 'Hasta USD 150.000', 'Hasta USD 250.000', 'Hasta USD 400.000'],
 };
 
 const WA = 'https://wa.me/5492324476638';
+const CATALOGO = '/propiedades';
 
 /* ─────────────────────────────────────────────
    CSS GLOBAL
@@ -56,6 +70,9 @@ body{background:var(--black);overflow-x:hidden;font-family:'Montserrat',sans-ser
 @keyframes shimmer{0%{left:-120%}60%,100%{left:160%}}
 @keyframes marquee{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
 @keyframes floatImg{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes cardFloat{0%,100%{transform:translateY(0) rotate(var(--rot,0deg))}50%{transform:translateY(-8px) rotate(var(--rot,0deg))}}
+@keyframes starPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+@keyframes glowPulse{0%,100%{opacity:0.4}50%{opacity:0.8}}
 
 .gt{background:linear-gradient(120deg,var(--gold-1),var(--gold-2),var(--gold-3),var(--gold-2));background-size:300% 300%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:goldShift 5s ease infinite;}
 
@@ -76,8 +93,6 @@ body{background:var(--black);overflow-x:hidden;font-family:'Montserrat',sans-ser
 .reveal.visible{opacity:1;transform:translateY(0);}
 .rv1{transition-delay:.1s}.rv2{transition-delay:.2s}.rv3{transition-delay:.3s}.rv4{transition-delay:.4s}
 
-.noise{position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");opacity:.024;pointer-events:none;z-index:9990;}
-
 ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--black)}::-webkit-scrollbar-thumb{background:rgba(201,168,76,.3);border-radius:3px}
 
 /* ══════ HERO ══════ */
@@ -92,29 +107,26 @@ body{background:var(--black);overflow-x:hidden;font-family:'Montserrat',sans-ser
 .hero h1 em{font-style:normal;font-weight:800;background:linear-gradient(120deg,var(--gold-1),var(--gold-2),var(--gold-3),var(--gold-2));background-size:300% 300%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:goldShift 5s ease infinite;}
 .hero-desc{font-family:'Montserrat',sans-serif;font-weight:300;font-size:15px;line-height:1.85;color:rgba(255,255,255,0.55);max-width:500px;margin-bottom:48px;}
 
-/* Search bar - wider */
-.hero-search{display:flex;align-items:stretch;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:14px;overflow:visible;width:100%;max-width:750px;position:relative;}
+.hero-search{display:flex;align-items:stretch;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:30px;overflow:visible;width:100%;max-width:680px;position:relative;z-index:50;}
 .hero-search-col{flex:1;position:relative;}
 .hero-search-col + .hero-search-col{border-left:1px solid rgba(255,255,255,0.08);}
-.hero-search-trigger{display:flex;flex-direction:column;gap:3px;padding:20px 28px;cursor:pointer;transition:background .2s;height:100%;justify-content:center;user-select:none;}
+.hero-search-trigger{display:flex;flex-direction:column;gap:2px;padding:12px 24px;cursor:pointer;transition:background .2s;height:100%;justify-content:center;user-select:none;}
 .hero-search-trigger:hover{background:rgba(255,255,255,0.04);}
 .hero-search-label{font-size:10px;font-weight:600;letter-spacing:1.8px;text-transform:uppercase;color:rgba(255,255,255,0.4);}
 .hero-search-value{font-size:14px;font-weight:500;color:var(--white);display:flex;align-items:center;gap:8px;}
 .hero-search-value svg{opacity:.4;flex-shrink:0;transition:transform .3s;}
 .hero-search-col.open .hero-search-value svg{transform:rotate(180deg);}
 
-/* Dropdown */
-.hero-search-dropdown{position:absolute;top:calc(100% + 8px);left:0;right:0;background:rgba(13,13,18,0.97);border:1px solid rgba(201,168,76,0.15);border-radius:12px;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);padding:8px 0;z-index:100;opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity .25s,transform .25s;box-shadow:0 20px 60px rgba(0,0,0,0.6);}
+.hero-search-dropdown{position:absolute;top:calc(100% + 8px);left:0;right:0;background:#0D0D12;border:1px solid rgba(201,168,76,0.25);border-radius:12px;padding:8px 0;z-index:9999;opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity .25s,transform .25s;box-shadow:0 30px 80px rgba(0,0,0,0.95);}
 .hero-search-col.open .hero-search-dropdown{opacity:1;transform:translateY(0);pointer-events:all;}
 .hero-search-option{padding:12px 24px;font-size:13px;font-weight:400;color:rgba(255,255,255,0.6);cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:space-between;}
 .hero-search-option:hover{background:rgba(201,168,76,0.08);color:var(--white);}
 .hero-search-option.selected{color:var(--gold-2);font-weight:600;}
 .hero-search-option.selected::after{content:'✓';font-size:11px;color:var(--gold-2);}
 
-.hero-search-btn{display:flex;align-items:center;gap:8px;padding:0 32px;background:linear-gradient(120deg,var(--gold-1),var(--gold-2),var(--gold-3),var(--gold-2));background-size:300% 300%;animation:goldShift 5s ease infinite;border:none;cursor:pointer;font-family:'Montserrat',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;color:#0a0800;transition:opacity .2s;white-space:nowrap;border-radius:0 14px 14px 0;min-width:130px;justify-content:center;}
+.hero-search-btn{display:flex;align-items:center;gap:8px;padding:0 32px;background:linear-gradient(120deg,var(--gold-1),var(--gold-2),var(--gold-3),var(--gold-2));background-size:300% 300%;animation:goldShift 5s ease infinite;border:none;cursor:pointer;font-family:'Montserrat',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;color:#0a0800;transition:opacity .2s;white-space:nowrap;border-radius:0 30px 30px 0;min-width:130px;justify-content:center;}
 .hero-search-btn:hover{opacity:.9;}
 
-/* Hero stats */
 .hero-stats{display:flex;gap:48px;margin-top:56px;flex-wrap:wrap;}
 .hero-stat{text-align:left;}
 .hero-stat-number{font-family:'Montserrat',sans-serif;font-size:clamp(20px,2.5vw,32px);font-weight:800;line-height:1;background:linear-gradient(120deg,var(--gold-1),var(--gold-2),var(--gold-3),var(--gold-2));background-size:300% 300%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:goldShift 5s ease infinite;}
@@ -126,7 +138,7 @@ body{background:var(--black);overflow-x:hidden;font-family:'Montserrat',sans-ser
 .cat-header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:52px;flex-wrap:wrap;gap:20px;}
 .cat-viewport{overflow:hidden;position:relative;}
 .cat-track{display:flex;gap:20px;}
-.cat-card{position:relative;flex:0 0 calc(25% - 15px);height:440px;border-radius:14px;overflow:hidden;cursor:pointer;border:2px solid transparent;transition:border-color .4s;}
+.cat-card{position:relative;flex:0 0 calc(25% - 15px);height:440px;border-radius:14px;overflow:hidden;cursor:pointer;border:2px solid transparent;transition:border-color .4s;text-decoration:none;}
 .cat-card:hover{border-color:rgba(201,168,76,0.35);}
 .cat-card-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.16,1,.3,1);}
 .cat-card:hover .cat-card-img{transform:scale(1.06);}
@@ -140,6 +152,34 @@ body{background:var(--black);overflow-x:hidden;font-family:'Montserrat',sans-ser
 .cat-card:hover .cat-card-explore{transform:translateY(0);opacity:1;}
 .cat-dots{display:none;justify-content:center;gap:8px;margin-top:24px;}
 .cat-dot{width:7px;height:7px;border-radius:50%;border:none;cursor:pointer;padding:0;transition:all .3s;}
+
+/* ══════ TESTIMONIOS PREMIUM ══════ */
+.testi-section{position:relative;padding:120px 0;background:var(--black3);overflow:hidden;border-top:1px solid var(--border-s);}
+.testi-bg-orb{position:absolute;border-radius:50%;pointer-events:none;}
+.testi-inner{max-width:1320px;margin:0 auto;padding:0 60px;position:relative;z-index:2;}
+.testi-header{text-align:center;margin-bottom:16px;}
+.testi-google-badge{display:inline-flex;align-items:center;gap:10px;padding:8px 20px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:40px;margin-bottom:28px;}
+.testi-google-badge-stars{display:flex;gap:3px;}
+.testi-google-badge-star{color:#C9A84C;font-size:14px;}
+.testi-google-badge-text{font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,0.5);}
+.testi-track-wrap{overflow:hidden;mask-image:linear-gradient(90deg,transparent 0%,black 8%,black 92%,transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,black 8%,black 92%,transparent 100%);}
+.testi-track{display:flex;gap:20px;width:max-content;will-change:transform;}
+.testi-card{flex:0 0 340px;background:rgba(255,255,255,0.025);border:1px solid rgba(201,168,76,0.1);border-radius:16px;padding:28px;position:relative;overflow:hidden;cursor:default;transition:border-color .4s,box-shadow .4s,transform .4s;}
+.testi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,76,0.4),transparent);opacity:0;transition:opacity .4s;}
+.testi-card:hover{border-color:rgba(201,168,76,0.3);box-shadow:0 20px 60px rgba(0,0,0,0.4),0 0 40px rgba(201,168,76,0.05);transform:translateY(-6px) !important;}
+.testi-card:hover::before{opacity:1;}
+.testi-card.is-floating{animation:cardFloat var(--float-dur,6s) ease-in-out infinite;animation-delay:var(--float-delay,0s);}
+.testi-card-quote{position:absolute;top:20px;right:22px;font-size:72px;font-weight:800;color:rgba(201,168,76,0.05);line-height:1;font-family:Georgia,serif;pointer-events:none;user-select:none;}
+.testi-card-stars{display:flex;gap:4px;margin-bottom:16px;}
+.testi-card-star{font-size:14px;color:#C9A84C;}
+.testi-card-star.animate{animation:starPulse .6s ease-in-out var(--delay,.1s) both;}
+.testi-card-text{font-size:13px;font-weight:300;color:rgba(255,255,255,0.65);line-height:1.8;margin-bottom:20px;min-height:60px;}
+.testi-card-footer{display:flex;align-items:center;gap:12px;padding-top:16px;border-top:1px solid rgba(255,255,255,0.05);}
+.testi-card-avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--gold-1),var(--gold-2));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#0a0800;flex-shrink:0;}
+.testi-card-name{font-size:13px;font-weight:600;color:var(--white);}
+.testi-card-time{font-size:10px;font-weight:400;color:rgba(255,255,255,0.3);margin-top:2px;}
+.testi-google-link{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,0.4);text-decoration:none;transition:color .3s;margin-top:40px;}
+.testi-google-link:hover{color:var(--gold-2);}
 
 /* Score card */
 .score-section-grid{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;}
@@ -156,7 +196,7 @@ body{background:var(--black);overflow-x:hidden;font-family:'Montserrat',sans-ser
   .hero-search{flex-wrap:wrap;border-radius:10px;}
   .hero-search-col{flex:1 1 45%;min-width:140px;}
   .hero-search-col + .hero-search-col{border-left:none;border-top:1px solid rgba(255,255,255,0.08);}
-  .hero-search-btn{flex:1 1 100%;padding:16px;justify-content:center;border-radius:0 0 10px 10px;min-width:auto;}
+  .hero-search-btn{flex:1 1 100%;padding:16px;justify-content:center;border-radius:0 0 30px 30px;min-width:auto;}
   .cat-card{flex:0 0 calc(50% - 10px);height:380px;}
   .serv-grid{grid-template-columns:1fr !important;gap:40px !important;}
   .about-grid{grid-template-columns:1fr !important;gap:40px !important;}
@@ -168,10 +208,11 @@ body{background:var(--black);overflow-x:hidden;font-family:'Montserrat',sans-ser
   .hero-desc{font-size:14px;margin-bottom:32px;}
   .hero-search{flex-direction:column;}
   .hero-search-col + .hero-search-col{border-left:none;border-top:1px solid rgba(255,255,255,0.08);}
-  .hero-search-trigger{padding:14px 20px;}
-  .hero-search-btn{padding:16px 20px;justify-content:center;border-radius:0 0 14px 14px;min-width:auto;}
+  .hero-search-trigger{padding:12px 20px;}
+  .hero-search-btn{padding:16px 20px;justify-content:center;border-radius:0 0 30px 30px;min-width:auto;}
   .hero-stats{gap:28px;margin-top:40px;}
   .cat-inner{padding:0 20px;}
+  .testi-inner{padding:0 20px;}
   .cat-card{flex:0 0 78vw;height:340px;}
   .cat-card .cat-card-explore{transform:translateY(0);opacity:1;}
   .cat-dots{display:flex;}
@@ -180,11 +221,13 @@ body{background:var(--black);overflow-x:hidden;font-family:'Montserrat',sans-ser
   .stats-grid{grid-template-columns:1fr 1fr !important;gap:12px !important;}
   .score-section-grid{grid-template-columns:1fr;}
   .score-float-img{max-width:100%;}
+  .testi-card{flex:0 0 80vw;}
 }
 @media(max-width:480px){
   .hero h1{font-size:28px;}
   .cat-card{flex:0 0 85vw;height:300px;}
   .cat-card-title{font-size:20px;}
+  .testi-card{flex:0 0 88vw;}
 }
 `;
 
@@ -235,17 +278,197 @@ function SearchCol({ label, value, options, onChange, isOpen, onToggle }) {
 }
 
 /* ─────────────────────────────────────────────
+   TESTIMONIOS SECTION
+───────────────────────────────────────────── */
+function TestimoniosSection() {
+    const trackRef1 = useRef(null);
+    const trackRef2 = useRef(null);
+    const sectionRef = useRef(null);
+    const animRef1 = useRef(null);
+    const animRef2 = useRef(null);
+    const [hoveredCard, setHoveredCard] = useState(null);
+    const [starsAnimated, setStarsAnimated] = useState(false);
+
+    // Split testimonials into two rows
+    const row1 = TESTIMONIOS.slice(0, 6);
+    const row2 = TESTIMONIOS.slice(6, 12);
+
+    useEffect(() => {
+        const io = new IntersectionObserver(([e]) => {
+            if (e.isIntersecting) {
+                setStarsAnimated(true);
+                io.disconnect();
+            }
+        }, { threshold: 0.2 });
+        if (sectionRef.current) io.observe(sectionRef.current);
+        return () => io.disconnect();
+    }, []);
+
+    // Continuous marquee with GSAP
+    useEffect(() => {
+        const tracks = [trackRef1.current, trackRef2.current];
+        const directions = [1, -1];
+        const speeds = [28, 32]; // seconds per cycle
+
+        tracks.forEach((track, idx) => {
+            if (!track) return;
+            const cards = track.querySelectorAll('.testi-card');
+            const cardW = 340 + 20; // card width + gap
+            const totalW = cardW * (row1.length); // half the track (duplicated)
+
+            gsap.set(track, { x: idx === 0 ? 0 : -totalW });
+
+            const anim = gsap.to(track, {
+                x: idx === 0 ? -totalW : 0,
+                duration: speeds[idx],
+                ease: 'none',
+                repeat: -1,
+                force3D: true,
+            });
+
+            if (idx === 0) animRef1.current = anim;
+            else animRef2.current = anim;
+        });
+
+        return () => {
+            animRef1.current?.kill();
+            animRef2.current?.kill();
+        };
+    }, []);
+
+    // Pause on hover
+    const handleMouseEnter = (rowIdx) => {
+        if (rowIdx === 0) animRef1.current?.pause();
+        else animRef2.current?.pause();
+    };
+    const handleMouseLeave = (rowIdx) => {
+        if (rowIdx === 0) animRef1.current?.play();
+        else animRef2.current?.play();
+    };
+
+    // Random float animation trigger every ~8s for random cards
+    // Random float animation removed for improved mobile performance
+
+    const renderRow = (items, trackRef, rowIdx) => {
+        const doubled = [...items, ...items]; // duplicate for seamless loop
+        return (
+            <div
+                className="testi-track-wrap"
+                style={{ marginBottom: rowIdx === 0 ? 20 : 0 }}
+                onMouseEnter={() => handleMouseEnter(rowIdx)}
+                onMouseLeave={() => handleMouseLeave(rowIdx)}
+            >
+                <div className="testi-track" ref={trackRef}>
+                    {doubled.map((t, i) => {
+                        const initials = t.nombre.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+                        const cardKey = `${rowIdx}-${i}`;
+                        return (
+                            <div
+                                key={cardKey}
+                                className="testi-card"
+                                onMouseEnter={() => setHoveredCard(cardKey)}
+                                onMouseLeave={() => setHoveredCard(null)}
+                            >
+                                <div className="testi-card-quote">"</div>
+                                <div className="testi-card-stars">
+                                    {Array.from({ length: 5 }).map((_, si) => (
+                                        <span
+                                            key={si}
+                                            className={`testi-card-star${starsAnimated ? ' animate' : ''}`}
+                                            style={{ '--delay': `${si * 0.08 + i * 0.05}s` }}
+                                        >★</span>
+                                    ))}
+                                </div>
+                                <p className="testi-card-text">"{t.texto}"</p>
+                                <div className="testi-card-footer">
+                                    <div className="testi-card-avatar">{initials}</div>
+                                    <div>
+                                        <div className="testi-card-name">{t.nombre}</div>
+                                        <div className="testi-card-time">{t.tiempo}</div>
+                                    </div>
+                                    <div style={{ marginLeft: 'auto' }}>
+                                        <GoogleIcon />
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        );
+    };
+
+    return (
+        <section className="testi-section" ref={sectionRef} id="testimonios">
+            {/* Background orbs */}
+            <div className="testi-bg-orb" style={{ width: 500, height: 500, background: 'radial-gradient(circle, rgba(201,168,76,0.08) 0%, transparent 70%)', top: '20%', left: '-10%' }} />
+            <div className="testi-bg-orb" style={{ width: 400, height: 400, background: 'radial-gradient(circle, rgba(201,168,76,0.06) 0%, transparent 70%)', bottom: '10%', right: '-8%' }} />
+
+            <div className="testi-inner">
+                <div className="testi-header">
+                    <div className="reveal" style={{ display: 'flex', justifyContent: 'center' }}>
+                        <div className="testi-google-badge">
+                            <div className="testi-google-badge-stars">
+                                {Array.from({ length: 5 }).map((_, i) => <span key={i} className="testi-google-badge-star">★</span>)}
+                            </div>
+                            <span className="testi-google-badge-text">5.0 en Google Reviews</span>
+                        </div>
+                    </div>
+                    <div className="sec-label reveal rv1" style={{ justifyContent: 'center' }}>
+                        <div className="sec-label-line" />
+                        <span className="sec-label-text">Lo que dicen nuestros clientes</span>
+                        <div className="sec-label-line" style={{ background: 'linear-gradient(90deg,var(--gold-2),transparent)' }} />
+                    </div>
+                    <h2 className="sec-title reveal rv2" style={{ textAlign: 'center', marginBottom: 16 }}>
+                        Opiniones <span className="gt">reales.</span>
+                    </h2>
+                    <p className="reveal rv3" style={{ textAlign: 'center', fontWeight: 300, fontSize: 14, color: 'rgba(255,255,255,0.4)', lineHeight: 1.8, maxWidth: 480, margin: '0 auto 52px' }}>
+                        Más de 12 familias y empresas confían en Calvo Propiedades. Estas son sus experiencias.
+                    </p>
+                </div>
+
+                {renderRow(row1, trackRef1, 0)}
+                {renderRow(row2, trackRef2, 1)}
+
+                <div style={{ display: 'flex', justifyContent: 'center' }}>
+                    <a
+                        href="https://www.google.com/search?q=Calvo+Propiedades+Mercedes+reviews"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="testi-google-link"
+                    >
+                        <GoogleIcon />
+                        Ver todas las opiniones en Google
+                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 10L10 2M10 2H5M10 2v5" stroke="rgba(255,255,255,0.4)" strokeWidth="1.3" strokeLinecap="round" /></svg>
+                    </a>
+                </div>
+            </div>
+        </section>
+    );
+}
+
+const GoogleIcon = () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
+        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
+    </svg>
+);
+
+/* ─────────────────────────────────────────────
    COMPONENTE PRINCIPAL
 ───────────────────────────────────────────── */
 export default function Home() {
+    const navigate = useNavigate();
     const [propIdx, setPropIdx] = useState(0);
     const [catIdx, setCatIdx] = useState(0);
     const [ratingVisible, setRatingVisible] = useState(false);
     const ratingRef = useRef(null);
 
     // Search state
-    const [searchUbi, setSearchUbi] = useState('Mercedes');
-    const [searchTipo, setSearchTipo] = useState('Departamento');
+    const [searchUbi, setSearchUbi] = useState('Todos');
+    const [searchTipo, setSearchTipo] = useState('Casa');
     const [searchPrecio, setSearchPrecio] = useState('Sin límite');
     const [openDrop, setOpenDrop] = useState(null);
 
@@ -258,7 +481,25 @@ export default function Home() {
     const catCardsRef = useRef([]);
     const catHeaderRef = useRef(null);
     const catTrackRef = useRef(null);
+    const [PROPIEDADES, setPropiedades] = useState([]);
 
+    useEffect(() => {
+        const load = async () => {
+            const { data } = await supabase
+                .from('properties')
+                .select('*')
+                .eq('publicado', true)
+                .order('created_at', { ascending: false })
+                .limit(5);
+            setPropiedades((data || []).map(p => ({
+                ...p,
+                img: p.imagenes?.[0] || 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=700&q=80',
+                m2: p.m2_cubiertos,
+                dorms: p.dormitorios,
+            })));
+        };
+        load();
+    }, []);
     useEffect(() => {
         if (document.getElementById('calvo-css')) return;
         const s = document.createElement('style');
@@ -296,6 +537,15 @@ export default function Home() {
         return () => io.disconnect();
     }, []);
 
+    // Build catalog URL from search state
+    const buildCatalogUrl = () => {
+        const params = new URLSearchParams();
+        if (searchUbi && searchUbi !== 'Todos') params.set('ubicacion', searchUbi);
+        if (searchTipo) params.set('tipo', searchTipo);
+        if (searchPrecio && searchPrecio !== 'Sin límite') params.set('precio', searchPrecio);
+        return `${CATALOGO}?${params.toString()}`;
+    };
+
     const catTouch = useRef(null);
     const onCatTouchStart = e => { catTouch.current = e.touches[0].clientX; };
     const onCatTouchEnd = e => {
@@ -322,7 +572,6 @@ export default function Home() {
 
     return (
         <div style={{ background: 'var(--black)', minHeight: '100vh', overflowX: 'hidden', fontFamily: "'Montserrat',sans-serif" }}>
-            <div className="noise" />
 
             {/* ══════ HERO ══════ */}
             <section className="hero" ref={heroRef}>
@@ -343,7 +592,7 @@ export default function Home() {
                             <SearchCol label="Ubicación" value={searchUbi} options={SEARCH_OPTIONS.ubicacion} isOpen={openDrop === 'ubi'} onChange={setSearchUbi} onToggle={v => setOpenDrop(v ? 'ubi' : null)} />
                             <SearchCol label="Tipo de propiedad" value={searchTipo} options={SEARCH_OPTIONS.tipo} isOpen={openDrop === 'tipo'} onChange={setSearchTipo} onToggle={v => setOpenDrop(v ? 'tipo' : null)} />
                             <SearchCol label="Precio" value={searchPrecio} options={SEARCH_OPTIONS.precio} isOpen={openDrop === 'precio'} onChange={setSearchPrecio} onToggle={v => setOpenDrop(v ? 'precio' : null)} />
-                            <button className="hero-search-btn" onClick={() => { /* link to catalog later */ }}>
+                            <button className="hero-search-btn" onClick={() => navigate(buildCatalogUrl())}>
                                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="#0a0800" strokeWidth="1.8" /><path d="M11 11l3.5 3.5" stroke="#0a0800" strokeWidth="1.8" strokeLinecap="round" /></svg>
                                 Buscar
                             </button>
@@ -377,12 +626,18 @@ export default function Home() {
                             <h2 style={{ fontWeight: 800, fontSize: 'clamp(28px,4vw,48px)', color: 'var(--white)', lineHeight: 1.1 }}>Encontrá el espacio <span className="gt">ideal.</span></h2>
                             <p style={{ fontWeight: 300, fontSize: 14, color: 'rgba(255,255,255,0.45)', marginTop: 12, lineHeight: 1.8, maxWidth: 480 }}>Desde el hogar de tus sueños hasta el próximo paso para tu negocio.</p>
                         </div>
-                        <a href="#" className="btn-ghost" onClick={e => e.preventDefault()}>Ver catálogo →</a>
+                        <Link to={`${CATALOGO}`} className="btn-ghost" style={{ textDecoration: 'none' }}>Ver catálogo →</Link>
                     </div>
                     <div className="cat-viewport" onTouchStart={onCatTouchStart} onTouchEnd={onCatTouchEnd}>
                         <div className="cat-track" ref={catTrackRef}>
                             {CATEGORIAS.map((cat, i) => (
-                                <a href="#" key={cat.id} className="cat-card" ref={el => catCardsRef.current[i] = el} onClick={e => e.preventDefault()}>
+                                <Link
+                                    to={`${CATALOGO}?${cat.filtro}`}
+                                    key={cat.id}
+                                    className="cat-card"
+                                    ref={el => catCardsRef.current[i] = el}
+                                    style={{ textDecoration: 'none' }}
+                                >
                                     <img className="cat-card-img" src={cat.img} alt={cat.label} loading="lazy" />
                                     <div className="cat-card-overlay" />
                                     <div className="cat-card-tag">{cat.sub}</div>
@@ -391,7 +646,7 @@ export default function Home() {
                                         <div className="cat-card-title">{cat.label}</div>
                                         <span className="cat-card-explore">Explorar →</span>
                                     </div>
-                                </a>
+                                </Link>
                             ))}
                         </div>
                     </div>
@@ -427,7 +682,7 @@ export default function Home() {
                                 ))}
                             </div>
                             <div className="reveal rv4" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 32 }}>
-                                <a href="#propiedades" className="btn-gold">Explorar propiedades →</a>
+                                <a href="/propiedades" className="btn-gold">Explorar propiedades →</a>
                                 <a href={WA + '?text=Hola, quiero asesoramiento'} target="_blank" rel="noreferrer" className="btn-ghost" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><WaIcoSmall />+54 9 2324 47-6638</a>
                             </div>
                         </div>
@@ -456,7 +711,7 @@ export default function Home() {
                     <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 32 }}>
                         {PROPIEDADES.map((_, i) => <button key={i} onClick={() => setPropIdx(i)} style={{ width: 6, height: 6, borderRadius: '50%', border: 'none', cursor: 'pointer', transition: 'all .3s', padding: 0, background: i === propIdx ? 'var(--gold-2)' : 'rgba(201,168,76,0.25)', transform: i === propIdx ? 'scale(1.3)' : 'scale(1)' }} />)}
                     </div>
-                    <div style={{ textAlign: 'center', marginTop: 44 }} className="reveal"><a href="#" className="btn-ghost" onClick={e => e.preventDefault()}>Ver todas las propiedades →</a></div>
+                    <div style={{ textAlign: 'center', marginTop: 44 }} className="reveal"><Link to={CATALOGO} className="btn-ghost" style={{ textDecoration: 'none' }}>Ver todas las propiedades →</Link></div>
                 </div>
             </section>
 
@@ -469,7 +724,7 @@ export default function Home() {
                             <div className="reveal rv1" style={{ width: 48, height: 2, background: 'linear-gradient(90deg,var(--gold-2),transparent)', marginBottom: 28 }} />
                             <p className="reveal rv2" style={{ fontWeight: 300, fontSize: 14, color: 'rgba(255,255,255,0.5)', lineHeight: 1.9, marginBottom: 20 }}>En Calvo Propiedades entendemos que cada operación es una de las decisiones más importantes de tu vida. Trabajamos con transparencia y atención personalizada.</p>
                             <p className="reveal rv3" style={{ fontWeight: 300, fontSize: 14, color: 'rgba(255,255,255,0.5)', lineHeight: 1.9, marginBottom: 36 }}>Desde Mercedes, Buenos Aires, acompañamos a compradores, vendedores e inversores con tasaciones precisas y gestión legal integral.</p>
-                            <div className="reveal rv4" style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}><a href={WA + '?text=Hola, quiero tasar mi propiedad'} target="_blank" rel="noreferrer" className="btn-gold">Tasá tu propiedad</a><a href="#contacto" className="btn-ghost">Contactanos</a></div>
+                            <div className="reveal rv4" style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}><a href={WA + '?text=Hola, quiero tasar mi propiedad'} target="_blank" rel="noreferrer" className="btn-gold">Tasá tu propiedad</a><a href="/tasacion" className="btn-ghost">Contactanos</a></div>
                         </div>
                         <div className="stats-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, alignSelf: 'center' }}>
                             {[{ n: '+200', l: 'Propiedades vendidas' }, { n: '7 Años', l: 'En el mercado' }, { n: '98%', l: 'Clientes satisfechos' }, { n: '24hs', l: 'Tiempo de respuesta' }].map((s, i) => (
@@ -489,7 +744,6 @@ export default function Home() {
                     </div>
 
                     <div className="score-section-grid">
-                        {/* Izquierda: Score card */}
                         <div className="reveal rv1">
                             <div className="score-card">
                                 <div className="score-header">
@@ -526,17 +780,15 @@ export default function Home() {
                             <img
                                 src="zonap.png"
                                 alt="Propiedad Calvo"
-                                style={{
-                                    width: '100%',
-                                    maxWidth: 500,
-                                    height: 'auto',
-                                    display: 'block'
-                                }}
+                                style={{ width: '100%', maxWidth: 500, height: 'auto', display: 'block' }}
                             />
                         </div>
                     </div>
                 </div>
             </section>
+
+            {/* ══════ TESTIMONIOS ══════ */}
+            <TestimoniosSection />
 
             {/* ══════ CTA ══════ */}
             <section style={sCta} id="contacto">
@@ -561,25 +813,34 @@ export default function Home() {
 /* ─── SUB-COMPONENTES ─── */
 function PropCard({ prop }) {
     const [hov, setHov] = useState(false);
+
+    // Format price correctly depending on the mock object
+    const formatPrice = (p) => {
+        if (p.moneda === 'USD') return `USD ${p.precio.toLocaleString('es-AR')}`;
+        // Para pesos u otros
+        return `$${p.precio.toLocaleString('es-AR')}`;
+    };
+
     return (
-        <div onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)} style={{ ...sPropCard, borderColor: hov ? 'rgba(201,168,76,0.3)' : 'rgba(201,168,76,0.08)', transform: hov ? 'translateY(-8px)' : 'translateY(0)', boxShadow: hov ? '0 28px 70px rgba(0,0,0,0.55)' : '0 4px 20px rgba(0,0,0,0.2)' }}>
+        <Link to={`/propiedad/${prop.id}`} onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)} style={{ ...sPropCard, textDecoration: 'none', color: 'inherit', borderColor: hov ? 'rgba(201,168,76,0.3)' : 'rgba(201,168,76,0.08)', transform: hov ? 'translateY(-8px)' : 'translateY(0)', boxShadow: hov ? '0 28px 70px rgba(0,0,0,0.55)' : '0 4px 20px rgba(0,0,0,0.2)' }}>
             <div style={{ position: 'relative', height: 240, overflow: 'hidden', flexShrink: 0 }}>
                 <img src={prop.img} alt={prop.titulo} style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform .7s cubic-bezier(.16,1,.3,1)', transform: hov ? 'scale(1.07)' : 'scale(1)' }} />
                 <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,transparent 45%,rgba(5,5,8,0.85))' }} />
                 <div style={{ position: 'absolute', top: 14, left: 14, padding: '5px 14px', fontSize: 9, fontWeight: 700, letterSpacing: '.18em', textTransform: 'uppercase', background: 'linear-gradient(120deg,var(--gold-1),var(--gold-2),var(--gold-3))', color: '#0a0800', backgroundSize: '200%', animation: 'goldShift 4s ease infinite' }}>{prop.tipo}</div>
             </div>
             <div style={{ padding: '22px 24px 24px' }}>
-                <div className="gt" style={{ fontSize: 24, fontWeight: 400, lineHeight: 1, marginBottom: 6 }}>{prop.precio}</div>
+                <div className="gt" style={{ fontSize: 24, fontWeight: 400, lineHeight: 1, marginBottom: 6 }}>{formatPrice(prop)}</div>
                 <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--white)', marginBottom: 4 }}>{prop.titulo}</div>
                 <div style={{ fontSize: 11, fontWeight: 300, color: 'rgba(255,255,255,0.4)', marginBottom: 18, display: 'flex', alignItems: 'center', gap: 5 }}><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M6 1a3.5 3.5 0 00-3.5 3.5C2.5 7.5 6 11 6 11s3.5-3.5 3.5-6.5A3.5 3.5 0 006 1zm0 4.5a1 1 0 110-2 1 1 0 010 2z" fill="rgba(255,255,255,0.4)" /></svg>{prop.zona}</div>
                 <div style={{ display: 'flex', gap: 16, paddingTop: 14, borderTop: '1px solid rgba(201,168,76,0.08)', alignItems: 'center' }}>
                     {prop.dorms > 0 && <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)' }}><span style={{ fontWeight: 600, color: 'var(--off)' }}>{prop.dorms}</span> dorm.</div>}
                     <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)' }}><span style={{ fontWeight: 600, color: 'var(--off)' }}>{prop.banos}</span> baño{prop.banos > 1 ? 's' : ''}</div>
                     <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)' }}><span style={{ fontWeight: 600, color: 'var(--off)' }}>{prop.m2}m²</span></div>
-                    <a href={WA + `?text=Hola, me interesa: ${prop.titulo} (${prop.precio})`} target="_blank" rel="noreferrer" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, borderRadius: '50%', background: 'linear-gradient(135deg,#25D366,#128C7E)', flexShrink: 0, transition: 'transform .2s', transform: hov ? 'scale(1.1)' : 'scale(1)' }}><svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347zM12 0C5.373 0 0 5.373 0 12c0 2.025.506 3.932 1.395 5.608L.054 23.395a.5.5 0 00.611.586l5.584-1.468A11.94 11.94 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22a9.94 9.94 0 01-5.332-1.546l-.382-.228-3.32.873.884-3.236-.253-.4A9.96 9.96 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z" /></svg></a>
+                    <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); window.open(WA + `?text=Hola, me interesa: ${prop.titulo} (${formatPrice(prop)})`, '_blank'); }} style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, borderRadius: '50%', background: 'linear-gradient(135deg,#25D366,#128C7E)', flexShrink: 0, transition: 'transform .2s', transform: hov ? 'scale(1.1)' : 'scale(1)', border: 'none', cursor: 'pointer' }}></button>
                 </div>
             </div>
-        </div>
+
+        </Link>
     );
 }
 

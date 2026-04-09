@@ -1,24 +1,8 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import gsap from 'gsap';
-import { Link } from 'react-router-dom';
+import { supabase } from '../lib/supabaseClient';
+import { Link, useSearchParams } from 'react-router-dom';
 
-/* ─────────────────────────────────────────────
-   DATOS MOCK
-───────────────────────────────────────────── */
-const MOCK_PROPS = [
-    { id: 1, titulo: 'Departamento 2 Amb. Centro', zona: 'Centro', precio: 72000, moneda: 'USD', tipo: 'Departamento', operacion: 'Venta', dorms: 1, banos: 1, m2: 55, ambientes: 2, cochera: false, img: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=700&q=80' },
-    { id: 2, titulo: 'Casa con Pileta y Quincho', zona: 'Barrio Jardín', precio: 185000, moneda: 'USD', tipo: 'Casa', operacion: 'Venta', dorms: 3, banos: 2, m2: 220, ambientes: 5, cochera: true, img: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=700&q=80' },
-    { id: 3, titulo: 'Chalet en Barrio Parque', zona: 'Lomas de Mercedes', precio: 210000, moneda: 'USD', tipo: 'Casa', operacion: 'Venta', dorms: 4, banos: 3, m2: 310, ambientes: 6, cochera: true, img: 'https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?w=700&q=80' },
-    { id: 4, titulo: 'Local Comercial s/ Av. 29', zona: 'Centro', precio: 650000, moneda: 'ARS', tipo: 'Local', operacion: 'Alquiler', dorms: 0, banos: 1, m2: 80, ambientes: 1, cochera: false, img: 'https://images.unsplash.com/photo-1582037928769-181f2644ecb7?w=700&q=80' },
-    { id: 5, titulo: 'PH Reciclado con Patio', zona: 'San Martín', precio: 95000, moneda: 'USD', tipo: 'PH', operacion: 'Venta', dorms: 2, banos: 1, m2: 110, ambientes: 3, cochera: false, img: 'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=700&q=80' },
-    { id: 6, titulo: 'Oficina Premium Centro', zona: 'Centro', precio: 480000, moneda: 'ARS', tipo: 'Oficina', operacion: 'Alquiler', dorms: 0, banos: 1, m2: 65, ambientes: 2, cochera: false, img: 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=700&q=80' },
-    { id: 7, titulo: 'Terreno 800m² La Valeriana', zona: 'La Valeriana', precio: 120000, moneda: 'USD', tipo: 'Terreno', operacion: 'Venta', dorms: 0, banos: 0, m2: 800, ambientes: 0, cochera: false, img: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&q=80' },
-    { id: 8, titulo: 'Depto Temporal Amueblado', zona: 'Centro', precio: 450000, moneda: 'ARS', tipo: 'Departamento', operacion: 'Alquiler Temporal', dorms: 1, banos: 1, m2: 45, ambientes: 2, cochera: false, img: 'https://images.unsplash.com/photo-1600607687644-aac4c3eac7f4?w=700&q=80' },
-    { id: 9, titulo: 'Casa Quinta Puesta del Sol', zona: 'Puesta del Sol', precio: 280000, moneda: 'USD', tipo: 'Casa', operacion: 'Venta', dorms: 3, banos: 2, m2: 450, ambientes: 5, cochera: true, img: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=700&q=80' },
-    { id: 10, titulo: 'PH 3 Amb. San José', zona: 'San José', precio: 88000, moneda: 'USD', tipo: 'PH', operacion: 'Venta', dorms: 2, banos: 1, m2: 95, ambientes: 3, cochera: false, img: 'https://images.unsplash.com/photo-1600585154526-990dced4db0d?w=700&q=80' },
-    { id: 11, titulo: 'Local en Tomás Jofré', zona: 'Tomás Jofré', precio: 350000, moneda: 'ARS', tipo: 'Local', operacion: 'Alquiler', dorms: 0, banos: 1, m2: 120, ambientes: 1, cochera: true, img: 'https://images.unsplash.com/photo-1604014237800-1c9102c219da?w=700&q=80' },
-    { id: 12, titulo: 'Casa Moderna Gowland', zona: 'Gowland', precio: 165000, moneda: 'USD', tipo: 'Casa', operacion: 'Venta', dorms: 3, banos: 2, m2: 180, ambientes: 4, cochera: true, img: 'https://images.unsplash.com/photo-1600573472550-8090b5e0745e?w=700&q=80' },
-];
 
 const OPERACIONES = ['Venta', 'Alquiler', 'Alquiler Temporal'];
 const TIPOS = ['Departamento', 'Casa', 'PH', 'Local', 'Oficina', 'Terreno'];
@@ -185,15 +169,43 @@ const CSS = `
    COMPONENTE
 ───────────────────────────────────────────── */
 export default function Catalog() {
+    const [searchParams] = useSearchParams();
+    const [allProps, setAllProps] = useState([]);
+
+    useEffect(() => {
+        const load = async () => {
+            const { data } = await supabase
+                .from('properties')
+                .select('*')
+                .eq('publicado', true)
+                .order('created_at', { ascending: false });
+            setAllProps(data || []);
+        };
+        load();
+    }, []);
+
     // Filters
     const [search, setSearch] = useState('');
     const [operacion, setOperacion] = useState([]);
-    const [tipos, setTipos] = useState([]);
-    const [ubicaciones, setUbicaciones] = useState([]);
+    const [tipos, setTipos] = useState(() => {
+        const t = searchParams.get('tipo');
+        return t ? [t] : [];
+    });
+    const [ubicaciones, setUbicaciones] = useState(() => {
+        const u = searchParams.get('ubicacion');
+        return u && u !== 'Todos' ? [u] : [];
+    });
     const [ambientes, setAmbientes] = useState([]);
     const [dormitorios, setDormitorios] = useState([]);
     const [precioMin, setPrecioMin] = useState('');
-    const [precioMax, setPrecioMax] = useState('');
+    const [precioMax, setPrecioMax] = useState(() => {
+        const p = searchParams.get('precio');
+        if (p === 'Hasta USD 80.000') return '80000';
+        if (p === 'Hasta USD 150.000') return '150000';
+        if (p === 'Hasta USD 250.000') return '250000';
+        if (p === 'Hasta USD 400.000') return '400000';
+        return '';
+    });
     const [m2Min, setM2Min] = useState('');
     const [m2Max, setM2Max] = useState('');
     const [cochera, setCochera] = useState(false);
@@ -249,7 +261,7 @@ export default function Catalog() {
 
     // Filter
     const filtered = useMemo(() => {
-        let result = [...MOCK_PROPS];
+        let result = [...allProps];
         if (search) {
             const q = search.toLowerCase();
             result = result.filter(p => p.titulo.toLowerCase().includes(q) || p.zona.toLowerCase().includes(q) || p.tipo.toLowerCase().includes(q));
@@ -258,19 +270,19 @@ export default function Catalog() {
         if (tipos.length) result = result.filter(p => tipos.includes(p.tipo));
         if (ubicaciones.length) result = result.filter(p => ubicaciones.includes(p.zona));
         if (ambientes.length) result = result.filter(p => ambientes.includes(p.ambientes));
-        if (dormitorios.length) result = result.filter(p => dormitorios.includes(p.dorms));
+        if (dormitorios.length) result = result.filter(p => dormitorios.includes(p.dormitorios));
         if (precioMin) result = result.filter(p => p.precio >= Number(precioMin));
         if (precioMax) result = result.filter(p => p.precio <= Number(precioMax));
-        if (m2Min) result = result.filter(p => p.m2 >= Number(m2Min));
-        if (m2Max) result = result.filter(p => p.m2 <= Number(m2Max));
+        if (m2Min) result = result.filter(p => p.m2_cubiertos >= Number(m2Min));
+        if (m2Max) result = result.filter(p => p.m2_cubiertos <= Number(m2Max));
         if (cochera) result = result.filter(p => p.cochera);
 
         if (orden === 'precio-asc') result.sort((a, b) => a.precio - b.precio);
         else if (orden === 'precio-desc') result.sort((a, b) => b.precio - a.precio);
-        else if (orden === 'm2-desc') result.sort((a, b) => b.m2 - a.m2);
+        else if (orden === 'm2-desc') result.sort((a, b) => b.m2_cubiertos - a.m2_cubiertos);
 
         return result;
-    }, [search, operacion, tipos, ubicaciones, ambientes, dormitorios, precioMin, precioMax, m2Min, m2Max, cochera, orden]);
+    }, [allProps, search, operacion, tipos, ubicaciones, ambientes, dormitorios, precioMin, precioMax, m2Min, m2Max, cochera, orden]);
 
     // Active filters for tag display
     const activeFilters = [];
@@ -424,7 +436,7 @@ export default function Catalog() {
                         {filtered.length > 0 ? filtered.map(p => (
                             <Link to={`/propiedad/${p.id}`} key={p.id} className="cat-prop-card" style={{ textDecoration: 'none', color: 'inherit' }}>
                                 <div className="cat-prop-img-wrap">
-                                    <img className="cat-prop-img" src={p.img} alt={p.titulo} loading="lazy" />
+                                    <img className="cat-prop-img" src={p.imagenes?.[0] || 'https://via.placeholder.com/700x500?text=Sin+Imagen'} alt={p.titulo} loading="lazy" />
                                     <div className="cat-prop-img-overlay" />
                                     <div className="cat-prop-tag">{p.tipo}</div>
                                     <div className="cat-prop-op-tag">{p.operacion}</div>
@@ -437,9 +449,9 @@ export default function Catalog() {
                                         {p.zona}, Mercedes
                                     </div>
                                     <div className="cat-prop-stats">
-                                        {p.dorms > 0 && <span className="cat-prop-stat"><strong>{p.dorms}</strong> dorm.</span>}
+                                        {p.dormitorios > 0 && <span className="cat-prop-stat"><strong>{p.dormitorios}</strong> dorm.</span>}
                                         {p.banos > 0 && <span className="cat-prop-stat"><strong>{p.banos}</strong> baño{p.banos > 1 ? 's' : ''}</span>}
-                                        <span className="cat-prop-stat"><strong>{p.m2}</strong> m²</span>
+                                        <span className="cat-prop-stat"><strong>{p.m2_cubiertos}</strong> m²</span>
                                         <a href={`${WA}?text=Hola, me interesa: ${p.titulo} (${formatPrice(p)})`} target="_blank" rel="noreferrer" className="cat-prop-wa">
                                             <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347zM12 0C5.373 0 0 5.373 0 12c0 2.025.506 3.932 1.395 5.608L.054 23.395a.5.5 0 00.611.586l5.584-1.468A11.94 11.94 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22a9.94 9.94 0 01-5.332-1.546l-.382-.228-3.32.873.884-3.236-.253-.4A9.96 9.96 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z" /></svg>
                                         </a>

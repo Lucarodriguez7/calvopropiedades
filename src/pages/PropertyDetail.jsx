@@ -2,23 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import gsap from 'gsap';
 
-/* ─────────────────────────────────────────────
-   DATOS MOCK
-───────────────────────────────────────────── */
-const PROPS = [
-    { id: 1, titulo: 'Departamento 2 Amb. Centro', zona: 'Centro', direccion: 'Calle 25 e/ 28 y 30', coords: { lat: -34.6512, lng: -59.4307 }, precio: 72000, moneda: 'USD', tipo: 'Departamento', operacion: 'Venta', dorms: 1, banos: 1, m2: 55, m2Lote: 0, ambientes: 2, cochera: false, antiguedad: '5 años', estado: 'Excelente', orientacion: 'Norte', pisos: 1, desc: 'Hermoso departamento de 2 ambientes ubicado en pleno centro de Mercedes. Luminoso, con balcón al frente, cocina integrada y baño completo. Ideal para inversión o primera vivienda. A pasos de la plaza principal, bancos, comercios y transporte público.', imgs: ['https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900&q=80', 'https://images.unsplash.com/photo-1600607687644-aac4c3eac7f4?w=900&q=80', 'https://images.unsplash.com/photo-1600585154526-990dced4db0d?w=900&q=80', 'https://images.unsplash.com/photo-1600573472550-8090b5e0745e?w=900&q=80'] },
-    { id: 2, titulo: 'Casa con Pileta y Quincho', zona: 'Barrio Jardín', direccion: 'Los Robles 450', coords: { lat: -34.6450, lng: -59.4380 }, precio: 185000, moneda: 'USD', tipo: 'Casa', operacion: 'Venta', dorms: 3, banos: 2, m2: 220, m2Lote: 400, ambientes: 5, cochera: true, antiguedad: '8 años', estado: 'Muy Bueno', orientacion: 'Noroeste', pisos: 2, desc: 'Espectacular casa en Barrio Jardín con pileta, quincho y amplio jardín. Planta baja con living-comedor, cocina, toilette y lavadero. Planta alta con 3 dormitorios (suite principal con vestidor) y baño completo. Garage para 2 autos. Zona residencial tranquila con excelente conectividad.', imgs: ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=900&q=80', 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=900&q=80', 'https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?w=900&q=80', 'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=900&q=80'] },
-    { id: 3, titulo: 'Chalet en Barrio Parque', zona: 'Lomas de Mercedes', direccion: 'Camino Real km 3.5', coords: { lat: -34.6380, lng: -59.4500 }, precio: 210000, moneda: 'USD', tipo: 'Casa', operacion: 'Venta', dorms: 4, banos: 3, m2: 310, m2Lote: 800, ambientes: 6, cochera: true, antiguedad: '3 años', estado: 'A estrenar', orientacion: 'Norte', pisos: 2, desc: 'Imponente chalet en Lomas de Mercedes sobre lote de 800m². Construcción premium con terminaciones de primera. Doble altura en living, suite principal con jacuzzi, 3 dormitorios adicionales, escritorio, playroom. Pileta climatizada, quincho cerrado con parrilla y horno de barro. Seguridad 24hs.', imgs: ['https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?w=900&q=80', 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=900&q=80', 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=900&q=80', 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900&q=80'] },
-    { id: 4, titulo: 'Local Comercial s/ Av. 29', zona: 'Centro', direccion: 'Av. 29 n° 520', coords: { lat: -34.6520, lng: -59.4290 }, precio: 650000, moneda: 'ARS', tipo: 'Local', operacion: 'Alquiler', dorms: 0, banos: 1, m2: 80, m2Lote: 0, ambientes: 1, cochera: false, antiguedad: '12 años', estado: 'Bueno', orientacion: 'Este', pisos: 1, desc: 'Local comercial sobre Avenida 29, una de las arterias principales de Mercedes. Amplio salón de 80m² con vidriera al frente, depósito trasero y baño. Excelente visibilidad y tránsito peatonal. Ideal para gastronomía, indumentaria o servicios profesionales.', imgs: ['https://images.unsplash.com/photo-1582037928769-181f2644ecb7?w=900&q=80', 'https://images.unsplash.com/photo-1604014237800-1c9102c219da?w=900&q=80', 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=900&q=80', 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900&q=80'] },
-    { id: 5, titulo: 'PH Reciclado con Patio', zona: 'San Martín', direccion: 'Calle 20 n° 830', coords: { lat: -34.6540, lng: -59.4350 }, precio: 95000, moneda: 'USD', tipo: 'PH', operacion: 'Venta', dorms: 2, banos: 1, m2: 110, m2Lote: 150, ambientes: 3, cochera: false, antiguedad: 'Reciclado', estado: 'Excelente', orientacion: 'Oeste', pisos: 1, desc: 'PH totalmente reciclado en barrio San Martín. Living-comedor amplio con pisos de porcelanato, cocina con mesada de granito, 2 dormitorios luminosos y baño completo. Patio con parrilla y lavadero independiente. Sin expensas. A 5 cuadras del centro.', imgs: ['https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=900&q=80', 'https://images.unsplash.com/photo-1600585154526-990dced4db0d?w=900&q=80', 'https://images.unsplash.com/photo-1600607687644-aac4c3eac7f4?w=900&q=80', 'https://images.unsplash.com/photo-1600573472550-8090b5e0745e?w=900&q=80'] },
-    { id: 6, titulo: 'Oficina Premium Centro', zona: 'Centro', direccion: 'Calle 28 n° 612, Piso 3', coords: { lat: -34.6515, lng: -59.4300 }, precio: 480000, moneda: 'ARS', tipo: 'Oficina', operacion: 'Alquiler', dorms: 0, banos: 1, m2: 65, m2Lote: 0, ambientes: 2, cochera: false, antiguedad: '2 años', estado: 'A estrenar', orientacion: 'Norte', pisos: 1, desc: 'Oficina premium en edificio corporativo del centro de Mercedes. 65m² distribuidos en recepción y despacho principal. Aire acondicionado central, piso flotante, vidrios DVH. Edificio con seguridad, ascensor y cocheras disponibles.', imgs: ['https://images.unsplash.com/photo-1497366216548-37526070297c?w=900&q=80', 'https://images.unsplash.com/photo-1604014237800-1c9102c219da?w=900&q=80', 'https://images.unsplash.com/photo-1582037928769-181f2644ecb7?w=900&q=80', 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900&q=80'] },
-    { id: 7, titulo: 'Terreno 800m² La Valeriana', zona: 'La Valeriana', direccion: 'Lote 24, Manzana F', coords: { lat: -34.6350, lng: -59.4550 }, precio: 120000, moneda: 'USD', tipo: 'Terreno', operacion: 'Venta', dorms: 0, banos: 0, m2: 800, m2Lote: 800, ambientes: 0, cochera: false, antiguedad: '-', estado: 'Apto construcción', orientacion: '-', pisos: 0, desc: 'Terreno de 800m² en barrio cerrado La Valeriana. Lote esquinero con todos los servicios (agua, luz, gas, cloacas). Barrio con seguridad 24hs, calles pavimentadas y espacios verdes comunes. Ideal para construir la casa de tus sueños en un entorno exclusivo.', imgs: ['https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=900&q=80', 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=900&q=80', 'https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?w=900&q=80', 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=900&q=80'] },
-    { id: 8, titulo: 'Depto Temporal Amueblado', zona: 'Centro', direccion: 'Calle 26 n° 445', coords: { lat: -34.6518, lng: -59.4310 }, precio: 450000, moneda: 'ARS', tipo: 'Departamento', operacion: 'Alquiler Temporal', dorms: 1, banos: 1, m2: 45, m2Lote: 0, ambientes: 2, cochera: false, antiguedad: '4 años', estado: 'Excelente', orientacion: 'Sur', pisos: 1, desc: 'Departamento totalmente amueblado y equipado para alquiler temporal. Cocina completa, smart TV, WiFi, ropa de cama y toallas. Ubicación inmejorable en el centro de Mercedes. Ideal para profesionales o estadías cortas. Disponibilidad inmediata.', imgs: ['https://images.unsplash.com/photo-1600607687644-aac4c3eac7f4?w=900&q=80', 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900&q=80', 'https://images.unsplash.com/photo-1600585154526-990dced4db0d?w=900&q=80', 'https://images.unsplash.com/photo-1600573472550-8090b5e0745e?w=900&q=80'] },
-    { id: 9, titulo: 'Casa Quinta Puesta del Sol', zona: 'Puesta del Sol', direccion: 'Ruta 41 km 8', coords: { lat: -34.6280, lng: -59.4600 }, precio: 280000, moneda: 'USD', tipo: 'Casa', operacion: 'Venta', dorms: 3, banos: 2, m2: 450, m2Lote: 2500, ambientes: 5, cochera: true, antiguedad: '10 años', estado: 'Muy Bueno', orientacion: 'Norte', pisos: 1, desc: 'Excepcional casa quinta en Puesta del Sol sobre 2500m² de parque. Casa principal con 3 dormitorios, 2 baños, living con hogar y galería perimetral. Pileta de 8x4, quincho independiente con parrilla, horno de barro y baño. Arboleda añosa, pozo de agua y tanque. Tranquilidad absoluta a minutos del centro.', imgs: ['https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=900&q=80', 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=900&q=80', 'https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?w=900&q=80', 'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=900&q=80'] },
-    { id: 10, titulo: 'PH 3 Amb. San José', zona: 'San José', direccion: 'Calle 14 n° 320', coords: { lat: -34.6555, lng: -59.4330 }, precio: 88000, moneda: 'USD', tipo: 'PH', operacion: 'Venta', dorms: 2, banos: 1, m2: 95, m2Lote: 120, ambientes: 3, cochera: false, antiguedad: '15 años', estado: 'Bueno', orientacion: 'Este', pisos: 1, desc: 'PH de 3 ambientes en barrio San José. Living-comedor, cocina separada, 2 dormitorios y baño. Patio trasero con lavadero. Techos de losa. Sin expensas. Barrio tranquilo y residencial a pocas cuadras del centro comercial.', imgs: ['https://images.unsplash.com/photo-1600585154526-990dced4db0d?w=900&q=80', 'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=900&q=80', 'https://images.unsplash.com/photo-1600607687644-aac4c3eac7f4?w=900&q=80', 'https://images.unsplash.com/photo-1600573472550-8090b5e0745e?w=900&q=80'] },
-    { id: 11, titulo: 'Local en Tomás Jofré', zona: 'Tomás Jofré', direccion: 'Ruta 42 s/n', coords: { lat: -34.6100, lng: -59.3800 }, precio: 350000, moneda: 'ARS', tipo: 'Local', operacion: 'Alquiler', dorms: 0, banos: 1, m2: 120, m2Lote: 200, ambientes: 1, cochera: true, antiguedad: '6 años', estado: 'Bueno', orientacion: 'Sur', pisos: 1, desc: 'Amplio local sobre Ruta 42 en Tomás Jofré, polo gastronómico reconocido. 120m² cubiertos con estacionamiento propio. Habilitación comercial al día. Ideal para restaurante, parrilla o emprendimiento gastronómico en una zona de alto tránsito turístico los fines de semana.', imgs: ['https://images.unsplash.com/photo-1604014237800-1c9102c219da?w=900&q=80', 'https://images.unsplash.com/photo-1582037928769-181f2644ecb7?w=900&q=80', 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=900&q=80', 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=900&q=80'] },
-    { id: 12, titulo: 'Casa Moderna Gowland', zona: 'Gowland', direccion: 'Las Acacias 200', coords: { lat: -34.6200, lng: -59.4100 }, precio: 165000, moneda: 'USD', tipo: 'Casa', operacion: 'Venta', dorms: 3, banos: 2, m2: 180, m2Lote: 350, ambientes: 4, cochera: true, antiguedad: '1 año', estado: 'A estrenar', orientacion: 'Noroeste', pisos: 1, desc: 'Casa moderna a estrenar en Gowland. Diseño contemporáneo con amplios ventanales. Living-comedor integrado con cocina isla, 3 dormitorios (suite), 2 baños, lavadero y garage. Lote de 350m² con jardín al fondo preparado para pileta. Barrio en crecimiento con excelente conectividad al centro de Mercedes.', imgs: ['https://images.unsplash.com/photo-1600573472550-8090b5e0745e?w=900&q=80', 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=900&q=80', 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=900&q=80', 'https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?w=900&q=80'] },
-];
+import { supabase } from '../lib/supabaseClient';
 
 const WA = 'https://wa.me/5492324476638';
 
@@ -141,11 +125,38 @@ const CSS = `
 ───────────────────────────────────────────── */
 export default function PropertyDetail() {
     const { id } = useParams();
-    const prop = PROPS.find(p => p.id === Number(id));
+    const [prop, setProp] = useState(null);
+    const [similar, setSimilar] = useState([]);
+    const [loading, setLoading] = useState(true);
+
     const [lightbox, setLightbox] = useState(false);
     const [lbIdx, setLbIdx] = useState(0);
     const [formData, setFormData] = useState({ nombre: '', telefono: '', mensaje: '' });
     const pageRef = useRef(null);
+
+    useEffect(() => {
+        const load = async () => {
+            setLoading(true);
+            const { data } = await supabase
+                .from('properties')
+                .select('*')
+                .eq('id', id)
+                .single();
+            setProp(data);
+            if (data) {
+                const { data: sim } = await supabase
+                    .from('properties')
+                    .select('*')
+                    .eq('publicado', true)
+                    .neq('id', id)
+                    .or(`tipo.eq.${data.tipo},zona.eq.${data.zona}`)
+                    .limit(3);
+                setSimilar(sim || []);
+            }
+            setLoading(false);
+        };
+        load();
+    }, [id]);
 
     useEffect(() => {
         if (document.getElementById('pd-css')) return;
@@ -166,13 +177,21 @@ export default function PropertyDetail() {
         if (!lightbox || !prop) return;
         const h = e => {
             if (e.key === 'Escape') setLightbox(false);
-            if (e.key === 'ArrowRight') setLbIdx(i => (i + 1) % prop.imgs.length);
-            if (e.key === 'ArrowLeft') setLbIdx(i => (i - 1 + prop.imgs.length) % prop.imgs.length);
+            if (e.key === 'ArrowRight') setLbIdx(i => (i + 1) % (prop.imagenes?.length || 1));
+            if (e.key === 'ArrowLeft') setLbIdx(i => (i - 1 + (prop.imagenes?.length || 1)) % (prop.imagenes?.length || 1));
         };
         window.addEventListener('keydown', h);
         document.body.style.overflow = 'hidden';
         return () => { window.removeEventListener('keydown', h); document.body.style.overflow = ''; };
     }, [lightbox, prop]);
+
+    if (loading) return (
+        <div className="pd-page">
+            <div className="pd-inner" style={{ textAlign: 'center', paddingTop: 80 }}>
+                <h2 style={{ color: '#fff', fontSize: 24, fontWeight: 700 }}>Cargando...</h2>
+            </div>
+        </div>
+    );
 
     if (!prop) return (
         <div className="pd-page"><div className="pd-inner" style={{ textAlign: 'center', paddingTop: 80 }}>
@@ -183,7 +202,6 @@ export default function PropertyDetail() {
     );
 
     const fmtPrice = () => prop.moneda === 'USD' ? `USD ${prop.precio.toLocaleString('es-AR')}` : `$${prop.precio.toLocaleString('es-AR')}/mes`;
-    const similar = PROPS.filter(p => p.id !== prop.id && (p.tipo === prop.tipo || p.zona === prop.zona)).slice(0, 3);
     const waMsg = `Hola, me interesa la propiedad: ${prop.titulo} (${fmtPrice()}) - ${prop.direccion}, ${prop.zona}`;
 
     const handleForm = () => {
@@ -193,8 +211,8 @@ export default function PropertyDetail() {
 
     const openLb = (idx) => { setLbIdx(idx); setLightbox(true); };
 
-    const mapUrl = `https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d3000!2d${prop.coords.lng}!3d${prop.coords.lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1ses!2sar!4v1`;
-    const streetUrl = `https://www.google.com/maps/embed?pb=!4v1!6m8!1m7!1s!2m2!1d${prop.coords.lat}!2d${prop.coords.lng}!3f0!4f0!5f0.7820865974627469`;
+    const mapUrl = `https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d3000!2d${prop.lng}!3d${prop.lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1ses!2sar!4v1`;
+    const streetUrl = `https://www.google.com/maps/embed?pb=!4v1!6m8!1m7!1s!2m2!1d${prop.lat}!2d${prop.lng}!3f0!4f0!5f0.7820865974627469`;
 
     return (
         <>
@@ -208,12 +226,12 @@ export default function PropertyDetail() {
                     {/* Gallery */}
                     <div className="pd-gallery">
                         <div className="pd-gallery-main" onClick={() => openLb(0)}>
-                            <img src={prop.imgs[0]} alt={prop.titulo} />
+                            <img src={prop.imagenes?.[0] || 'https://via.placeholder.com/900x600?text=Sin+Imagen'} alt={prop.titulo} />
                         </div>
-                        {prop.imgs.slice(1, 3).map((img, i) => (
+                        {prop.imagenes?.slice(1, 3).map((img, i) => (
                             <div key={i} className="pd-gallery-thumb" onClick={() => openLb(i + 1)}>
                                 <img src={img} alt="" />
-                                {i === 1 && prop.imgs.length > 3 && <div className="pd-gallery-count">+{prop.imgs.length - 3} fotos</div>}
+                                {i === 1 && prop.imagenes.length > 3 && <div className="pd-gallery-count">+{prop.imagenes.length - 3} fotos</div>}
                             </div>
                         ))}
                     </div>
@@ -232,9 +250,9 @@ export default function PropertyDetail() {
                                 {prop.direccion}, {prop.zona}, Mercedes
                             </div>
                             <div className="pd-chars">
-                                {prop.m2 > 0 && <div className="pd-char"><div className="pd-char-val">{prop.m2}</div><div className="pd-char-label">m² cubiertos</div></div>}
-                                {prop.m2Lote > 0 && <div className="pd-char"><div className="pd-char-val">{prop.m2Lote}</div><div className="pd-char-label">m² lote</div></div>}
-                                {prop.dorms > 0 && <div className="pd-char"><div className="pd-char-val">{prop.dorms}</div><div className="pd-char-label">Dormitorios</div></div>}
+                                {prop.m2_cubiertos > 0 && <div className="pd-char"><div className="pd-char-val">{prop.m2_cubiertos}</div><div className="pd-char-label">m² cubiertos</div></div>}
+                                {prop.m2_lote > 0 && <div className="pd-char"><div className="pd-char-val">{prop.m2_lote}</div><div className="pd-char-label">m² lote</div></div>}
+                                {prop.dormitorios > 0 && <div className="pd-char"><div className="pd-char-val">{prop.dormitorios}</div><div className="pd-char-label">Dormitorios</div></div>}
                                 {prop.banos > 0 && <div className="pd-char"><div className="pd-char-val">{prop.banos}</div><div className="pd-char-label">Baños</div></div>}
                                 {prop.ambientes > 0 && <div className="pd-char"><div className="pd-char-val">{prop.ambientes}</div><div className="pd-char-label">Ambientes</div></div>}
                                 {prop.cochera && <div className="pd-char"><div className="pd-char-val">Sí</div><div className="pd-char-label">Cochera</div></div>}
@@ -248,7 +266,7 @@ export default function PropertyDetail() {
                                 <div className="pd-detail"><span className="pd-detail-label">Zona</span><span className="pd-detail-val">{prop.zona}</span></div>
                             </div>
                             <h3 className="pd-desc-title">Descripción</h3>
-                            <p className="pd-desc">{prop.desc}</p>
+                            <p className="pd-desc">{prop.descripcion}</p>
                             <h3 className="pd-maps-title">Ubicación</h3>
                             <div className="pd-maps">
                                 <div><div className="pd-map-label">Mapa</div><div className="pd-map-wrap"><iframe src={mapUrl} allowFullScreen loading="lazy" referrerPolicy="no-referrer-when-downgrade" title="Mapa" /></div></div>
@@ -259,7 +277,7 @@ export default function PropertyDetail() {
                                 <div className="pd-similar-grid">
                                     {similar.map(s => (
                                         <Link key={s.id} to={`/propiedad/${s.id}`} className="pd-sim-card">
-                                            <div className="pd-sim-img"><img src={s.imgs[0]} alt={s.titulo} loading="lazy" /></div>
+                                            <div className="pd-sim-img"><img src={s.imagenes?.[0] || 'https://via.placeholder.com/400x300'} alt={s.titulo} loading="lazy" /></div>
                                             <div className="pd-sim-body">
                                                 <div className="pd-sim-price">{s.moneda === 'USD' ? `USD ${s.precio.toLocaleString('es-AR')}` : `$${s.precio.toLocaleString('es-AR')}/mes`}</div>
                                                 <div className="pd-sim-name">{s.titulo}</div>
@@ -291,21 +309,21 @@ export default function PropertyDetail() {
             {/* ═══ LIGHTBOX ═══ rendered OUTSIDE pd-page, at root level */}
             {lightbox && (
                 <div className="pd-lb-overlay open" onClick={() => setLightbox(false)}>
-                    <div className="pd-lb-counter">{lbIdx + 1} / {prop.imgs.length}</div>
+                    <div className="pd-lb-counter">{lbIdx + 1} / {prop.imagenes?.length || 1}</div>
                     <button className="pd-lb-close" onClick={() => setLightbox(false)}>
                         <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M4 4l10 10M14 4L4 14" stroke="rgba(255,255,255,0.8)" strokeWidth="1.5" strokeLinecap="round" /></svg>
                     </button>
                     <div className="pd-lb-img-wrap" onClick={e => e.stopPropagation()}>
-                        <img src={prop.imgs[lbIdx]} alt={prop.titulo} />
+                        <img src={prop.imagenes?.[lbIdx] || 'https://via.placeholder.com/900x600?text=Sin+Imagen'} alt={prop.titulo} />
                     </div>
-                    <button className="pd-lb-nav pd-lb-prev" onClick={e => { e.stopPropagation(); setLbIdx(i => (i - 1 + prop.imgs.length) % prop.imgs.length); }}>
+                    <button className="pd-lb-nav pd-lb-prev" onClick={e => { e.stopPropagation(); setLbIdx(i => (i - 1 + (prop.imagenes?.length || 1)) % (prop.imagenes?.length || 1)); }}>
                         <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M11 4L6 9l5 5" stroke="rgba(255,255,255,0.8)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
                     </button>
-                    <button className="pd-lb-nav pd-lb-next" onClick={e => { e.stopPropagation(); setLbIdx(i => (i + 1) % prop.imgs.length); }}>
+                    <button className="pd-lb-nav pd-lb-next" onClick={e => { e.stopPropagation(); setLbIdx(i => (i + 1) % (prop.imagenes?.length || 1)); }}>
                         <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M7 4l5 5-5 5" stroke="rgba(255,255,255,0.8)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
                     </button>
                     <div className="pd-lb-dots">
-                        {prop.imgs.map((_, i) => <button key={i} className={`pd-lb-dot${i === lbIdx ? ' active' : ''}`} onClick={e => { e.stopPropagation(); setLbIdx(i); }} />)}
+                        {(prop.imagenes || []).map((_, i) => <button key={i} className={`pd-lb-dot${i === lbIdx ? ' active' : ''}`} onClick={e => { e.stopPropagation(); setLbIdx(i); }} />)}
                     </div>
                 </div>
             )}

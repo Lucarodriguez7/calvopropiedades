@@ -8,7 +8,7 @@ const NAV_LINKS = [
   { label: 'Propiedades', href: '/propiedades' },
   { label: 'Tasación', href: '/tasaciones' },
   { label: 'Nosotros', href: '/nosotros' },
-  { label: 'Contacto', href: '/#contacto' },
+  { label: 'Contacto', href: '/contacto' },
 
 ];
 

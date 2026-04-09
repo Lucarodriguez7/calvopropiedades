@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 
-export default function Preloader({ onFinish }) {
+export default function Preloader({ onFinish, fast = false }) {
     const overlayRef = useRef(null);
     const logoRef = useRef(null);
     const nameRef = useRef(null);
@@ -20,6 +20,10 @@ export default function Preloader({ onFinish }) {
                         onComplete: () => { if (onFinish) onFinish(); }
                     });
 
+                    if (fast) {
+                        exitTl.timeScale(5);
+                    }
+
                     exitTl
                         .to(textRef.current, { opacity: 0, y: -8, duration: 0.3, ease: 'power2.in' })
                         .to(barWrapRef.current, { opacity: 0, scaleX: 0, duration: 0.3, ease: 'power2.in' }, '<0.05')
@@ -29,7 +33,6 @@ export default function Preloader({ onFinish }) {
                         .to(logoRef.current, {
                             scale: 1.15,
                             opacity: 0,
-                            filter: 'blur(8px)',
                             duration: 0.5,
                             ease: 'power2.in'
                         }, '<0.05')
@@ -43,7 +46,7 @@ export default function Preloader({ onFinish }) {
             });
 
             // Initial states
-            gsap.set(logoRef.current, { opacity: 0, scale: 0.7, filter: 'blur(12px)' });
+            gsap.set(logoRef.current, { opacity: 0, scale: 0.7 });
             gsap.set(nameRef.current, { opacity: 0, y: 20, letterSpacing: '2px' });
             gsap.set(subRef.current, { opacity: 0, y: 14 });
             gsap.set(lineRef.current, { scaleX: 0, opacity: 0 });
@@ -55,7 +58,7 @@ export default function Preloader({ onFinish }) {
             // Entrance
             tl
                 .to(glowRef.current, { opacity: 1, scale: 1, duration: 1.2, ease: 'power2.out' })
-                .to(logoRef.current, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: 1, ease: 'power3.out' }, 0.2)
+                .to(logoRef.current, { opacity: 1, scale: 1, duration: 1, ease: 'power3.out' }, 0.2)
                 .to(logoRef.current, { scale: 1.03, duration: 1.2, ease: 'sine.inOut', yoyo: true, repeat: 1 }, 0.9)
                 .to(nameRef.current, { opacity: 1, y: 0, letterSpacing: '10px', duration: 0.8, ease: 'power3.out' }, 0.9)
                 .to(subRef.current, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 1.15)
@@ -65,6 +68,9 @@ export default function Preloader({ onFinish }) {
                 .to(textRef.current, { opacity: 0.4, duration: 0.4, ease: 'power2.out' }, 1.6)
                 .to({}, { duration: 0.3 });
 
+            if (fast) {
+                tl.timeScale(5); // Speed up x5 for ~0.8s total duration
+            }
         }, overlayRef);
 
         return () => ctx.revert();
@@ -108,7 +114,7 @@ export default function Preloader({ onFinish }) {
           height: 110px;
           object-fit: contain;
           margin-bottom: 24px;
-          will-change: transform, filter, opacity;
+          will-change: transform, opacity;
         }
 
         .preloader-name {
